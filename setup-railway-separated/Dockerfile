@@ -1,6 +1,14 @@
-FROM thspacecode/erpnext-docker:version-16-latest
+# Pinned (tag + digest) to the frappe 16.53.0 / erpnext 16.52.1 build the site is migrated to.
+# A floating tag (version-16-latest) silently upgrades code on any rebuild while the DB schema
+# stays behind -> 500s ("Unknown column ..."). To upgrade: bump tag+digest, deploy, then run
+# `bench --site <site> migrate` (backup first).
+FROM thspacecode/erpnext-docker:16-F53.0_E52.1@sha256:1dfea2d22b77af0215d88df9dcab6710af8c39d854282b84392522c142a74ada
 
 USER root
+
+# nginx runs as www-data and must traverse /home/frappe to serve sites/ and built_sites/assets.
+# Newer base images ship /home/frappe as 770 -> nginx gets EACCES -> /assets 404 and / 500.
+RUN chmod o+x /home/frappe
 
 RUN apt-get update \
     && apt-get install -y -q \
